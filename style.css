@@ -1,11 +1,12 @@
 :root{--paper:#fff;--ink:#17204d;--blue:#1f2f86;--soft:#5a6288;--rule:#d9dcf0;--wash:#f3f4fc;--red:#b3261e;--green:#17653a;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--paper:#11152b;--ink:#e9ebfb;--blue:#a9b6ff;--soft:#a3aad0;--rule:#303763;--wash:#1a2040;--red:#ff9c92;--green:#82d6a3;color-scheme:dark}}
+:root[data-theme=dark]{--paper:#11152b;--ink:#e9ebfb;--blue:#a9b6ff;--soft:#a3aad0;--rule:#303763;--wash:#1a2040;--red:#ff9c92;--green:#82d6a3;color-scheme:dark}:root[data-theme=light]{--paper:#fff;--ink:#17204d;--blue:#1f2f86;--soft:#5a6288;--rule:#d9dcf0;--wash:#f3f4fc;--red:#b3261e;--green:#17653a;color-scheme:light}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 "Avenir Next","Segoe UI",Roboto,"Kohinoor Devanagari","Noto Sans Devanagari",sans-serif}
 [lang=hi]{font-family:"Kohinoor Devanagari","Noto Sans Devanagari","Nirmala UI",sans-serif}
 main{max-width:720px;margin:auto;padding:20px 16px 90px;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 h1{font-size:2rem;line-height:1.15;margin:.2em 0 .3em;letter-spacing:-.02em;text-wrap:balance}h2{font-size:1.35rem;margin:1.8em 0 .4em;line-height:1.25}h3{font-size:1.08rem;margin:1.7em 0 .4em}
-p{margin:.4em 0}.lede{font-size:1.08rem}.quiet,small{color:var(--soft);font-size:.9rem}
+p{margin:.4em 0}.lede{font-size:1.08rem}a{color:var(--blue)}.quiet,small{color:var(--soft);font-size:.9rem}
 button,select,input,textarea{font:inherit;color:inherit}
 button{min-height:46px;padding:8px 16px;border:1.5px solid var(--blue);border-radius:10px;background:var(--paper);color:var(--blue);font-weight:600;cursor:pointer}
 button:active{background:var(--wash)}button:disabled{opacity:.5}

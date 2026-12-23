@@ -67,13 +67,16 @@
     <label>Offer a hint after I've been quiet for
       <select id="nudge"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="40">40 seconds</option><option value="0">Never, I'll ask</option></select></label>
     <label class="check"><input id="showTr" type="checkbox"> Show English and Hindi under the tutor's words</label>
+    <div id="keyPart">
     <h2>Live conversation with Claude</h2>
-    <p>Without a key, conversations follow the class dialogues. That is free. With your own Claude API key, Claude listens to what you mean, answers freely and corrects you.</p>
+    <p id="planLine">Have a Claude plan? <a id="planLink" href="https://claude.ai/artifact/EyotuYgrqMgGfrQDz8thHm">Open the version that runs on your plan</a>. It needs no key and has no charge per reply.</p>
+    <p>On this site, without a key, conversations follow the class dialogues. That is free. With your own Claude API key, Claude listens to what you mean, answers freely and corrects you.</p>
     <label>Claude API key <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."></label>
     <label>Model <select id="model"><option value="claude-opus-5-6">Opus 5.6: best teacher</option><option value="claude-haiku-5-5">Haiku 5.5: cheapest</option></select></label>
     <div class="row"><button id="saveKey">Save key on this device</button><button id="dropKey">Remove key</button></div>
     <p id="keyMsg" role="status"></p>
     <p class="quiet">Create a key at platform.claude.com. API use is billed to that account, so set a monthly spend limit there. The key stays in this browser and is sent only to Anthropic. Do not save it on a shared phone.</p>
+    </div>
     <h2>Use the Claude app instead</h2>
     <p>Already use the Claude app? Copy this teacher prompt, paste it in a new chat and switch on voice.</p>
     <button id="copyPrompt">Copy teacher prompt</button> <span id="copyMsg" role="status"></span>

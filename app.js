@@ -35,12 +35,16 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ear.stop();w
  document.querySelectorAll('.tabs button').forEach(x=>x===b?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
  document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==b.dataset.tab);if(b.dataset.tab==='notes')loadNotes();if(b.dataset.tab==='talk')paintPick();scrollTo(0,0)});
 
+/* On claude.ai the page can ask Claude through the viewer's own plan; elsewhere it needs an API key. */
+let brain=null;const live=()=>!!brain||!!store.get('key','');
+if(window.claude?.use)window.claude.use('sample').then(s=>{if(!s)return;brain=s;$('keyPart').hidden=true;if(!$('pick').hidden)paintPick()}).catch(()=>{});
+
 /* ---------- conversation ---------- */
 let scene=null,turn=0,ai=false,messages=[],hints=[],hintLevel=0,alts=[],micLang='fr-FR',busy=false,quiet=0,session=0,misses=0;
-function paintPick(){const live=!!store.get('key','');$('modeLine').textContent=live?'Live with Claude: answer any way you like.':'Guided mode, free: the tutor follows your class dialogues. Add a Claude key in Settings to talk freely.';
+function paintPick(){const on=live();$('modeLine').textContent=on?(brain?'Live with Claude on your own plan. Say anything; Claude answers and corrects you.':'Live with Claude: answer any way you like.'):'Guided mode, free: the tutor follows your class dialogues. Add a Claude key in Settings to talk freely.';
  $('scenes').replaceChildren(...SCENARIOS.map(s=>{const b=el('button','scene');b.append(el('b',null,s.title),el('span',null,s.hi,'hi'));
-  if(s.aiOnly&&!live){b.append(el('small',null,'Needs a Claude key'));b.onclick=()=>document.querySelector('[data-tab=settings]').click()}else b.onclick=()=>open(s);return b}))}
-function open(s){scene=s;turn=0;messages=[];ai=!!store.get('key','');session++;busy=false;misses=0;$('pick').hidden=true;$('chat').hidden=false;$('chatTitle').textContent=s.title;$('log').replaceChildren();clearDraft();resetHints([]);
+  if(s.aiOnly&&!on){b.append(el('small',null,'Needs a Claude key'));b.onclick=()=>document.querySelector('[data-tab=settings]').click()}else b.onclick=()=>open(s);return b}))}
+function open(s){scene=s;turn=0;messages=[];ai=live();session++;busy=false;misses=0;$('pick').hidden=true;$('chat').hidden=false;$('chatTitle').textContent=s.title;$('log').replaceChildren();clearDraft();resetHints([]);
  if(ai)askClaude('[The learner has just arrived. Greet them in character and ask one very easy opening question.]');else tutorTurn()}
 $('back').onclick=()=>{session++;ear.stop();window.speechSynthesis?.cancel();clearTimeout(quiet);$('chat').hidden=true;$('pick').hidden=false;paintPick()};
 function clearDraft(){$('draft').value='';alts=[]}
@@ -94,17 +98,25 @@ function guided(text,a){const t=scene.turns[turn];if(!t)return;
 const TOPICS='greetings, introductions, être/avoir, numbers, countries and prepositions (en/au/aux/à), nationalities, jobs, feminine forms, seasons, weather, clothes, restaurant, -er/-ir/-re verbs, prendre/manger/boire/aller/venir/pouvoir/vouloir/devoir/lire/écrire/dire/faire/découvrir/devenir, possessives, quel, city places, transport, train tickets, directions, futur proche, passé récent, family, ce/cet/cette/ces, the house, telling time, reflexive verbs and daily routine, invitations, body and doctor, negation, colours, emotions, oui/non/si, question forms, tonic pronouns, faire + activities';
 const teacher=s=>`You are a warm, patient French conversation partner for a beginner (A1) who speaks Hindi and English. You are playing: ${s.role}. Topic: ${s.title}.
 
-The learner has covered: ${TOPICS}. Stay inside this material, at most one new word per reply.
+The learner has covered: ${TOPICS}. Keep your French at this level, but the conversation is not limited to these topics: follow whatever the learner wants to talk about, and introduce at most one or two useful new words per reply.
 
 The learner speaks through a phone's speech recogniser, so their text can be broken, misspelled, mixed with English or Hindi, or misheard as a similar-sounding French word. Work out what they most likely meant, using the other guesses when given, and reply to that meaning. Do not treat a likely recogniser error as the learner's mistake, and ignore punctuation, capitals and silent spelling. If you truly cannot tell, ask a simple either/or question.
 
 If they speak Hindi or English, they are stuck: put the French for what they wanted to say in better_fr and warmly invite them to say it.
 
-reply_fr: one or two short sentences, ending with one easy question. Correct at most one thing per turn, the most useful one. If the message was fine, leave better_fr, why_en and why_hi empty. The learner's gender is unknown, so accept either form. Write Hindi in simple Devanagari.
+reply_fr: one or two short sentences, ending with one easy question. Correct the learner directly. Whenever their sentence has a real mistake in grammar, word choice, gender or word order, put their whole sentence, fully corrected, in better_fr and explain the most important mistake in one short sentence in why_en and why_hi. If the message was fine, leave those three empty. The learner's gender is unknown, so accept either form. Write Hindi in simple Devanagari.
 Hints are for answering your new question: idea in English and Hindi, the first two to four words in French, and one full simple example answer.`;
 const S={type:'string'};
 const SCHEMA={type:'object',additionalProperties:false,required:['reply_fr','reply_en','reply_hi','better_fr','why_en','why_hi','hint_en','hint_hi','hint_start_fr','hint_full_fr'],properties:{reply_fr:S,reply_en:S,reply_hi:S,better_fr:S,why_en:S,why_hi:S,hint_en:S,hint_hi:S,hint_start_fr:S,hint_full_fr:S}};
-async function callClaude(system,msgs,signal){const model=store.get('model','claude-opus-5-6');
+async function askPlan(system,msgs,signal){
+ const intro=system+'\n\nAnswer only with a JSON object with exactly these string fields: '+SCHEMA.required.join(', ')+'. Use an empty string for a field that does not apply.\n\nThe conversation starts here.\n\n';
+ const input=msgs.map((m,i)=>({role:m.role,content:(i?'':intro)+m.content}));
+ let j;try{j=await brain.json(input,{cache:false,signal,modelTier:'default'})}
+ catch(e){throw Error(e?.code==='not_granted'?'Claude was not allowed on this page. Reload it and choose Allow.':e?.code==='rate_limited'?'You have reached your plan’s usage limit for now. Try again later.':signal.aborted?'That took too long. Tap Send to try again.':'Claude could not answer. Tap Send to try again.')}
+ if(!j||typeof j.reply_fr!=='string'||!j.reply_fr)throw Error('The reply was unreadable. Tap Send to try again.');
+ for(const k of SCHEMA.required)j[k]=typeof j[k]==='string'?j[k]:'';
+ return{content:JSON.stringify(j),j}}
+async function callClaude(system,msgs,signal){if(brain)return askPlan(system,msgs,signal);const model=store.get('model','claude-opus-5-6');
  const body={model,max_tokens:8000,system,messages:msgs,cache_control:{type:'ephemeral'},output_config:{effort:'low',format:{type:'json_schema',schema:SCHEMA}}};
  const headers={'content-type':'application/json','x-api-key':store.get('key',''),'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'};
  if(model.includes('opus')){headers['anthropic-beta']='server-side-fallback-2026-07-01';body.fallbacks='default'}
