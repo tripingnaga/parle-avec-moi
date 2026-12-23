@@ -38,6 +38,7 @@
           <button id="send">Send</button>
         </div>
         <div class="row small">
+          <button id="name" class="link">Say a name</button>
           <button id="lang" class="link">Stuck? Say it in Hindi</button>
           <button id="langEn" class="link">or English</button>
         </div>
@@ -62,6 +63,9 @@
   <section id="notes" hidden><h1>Class notes</h1><p class="lede">14 to 23 December. Tap any French word to hear it.</p><input id="find" type="search" placeholder="Search French, English or हिन्दी" aria-label="Search notes"><div id="notesBody"></div></section>
   <section id="settings" hidden>
     <h1>Settings</h1>
+    <h2>Names I use</h2>
+    <label>Names the phone may mishear: people, films, food, places <textarea id="names" rows="3" placeholder="Shahrukh Khan, Diwali, biryani"></textarea></label>
+    <p class="quiet">Claude uses this list to guess what you really said.</p>
     <h2>Voice</h2>
     <label>Tutor speaking speed <output id="rateOut"></output><input id="rate" type="range" min="0.5" max="1.1" step="0.05"></label>
     <label>Offer a hint after I've been quiet for

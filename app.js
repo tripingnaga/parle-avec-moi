@@ -71,18 +71,23 @@ $('hint').onclick=()=>{clearTimeout(quiet);if(hintLevel<hints.length||!hints.len
 function listenChat(lang){if(busy){status('One moment, the tutor is thinking.');return}
  if(ear.on){ear.stop();if(lang===micLang)return}
  clearTimeout(quiet);micLang=lang;const keep=$('draft').value.trim();const oldAlts=alts;
- ear.start(lang,{text:(t,a)=>{$('draft').value=[keep,t].filter(Boolean).join(' ');alts=[...oldAlts,...a].slice(0,12)},
-  state:on=>{$('mic').textContent=on?'Done':'Speak';$('mic').classList.toggle('live',on);status(on?(lang==='fr-FR'?'Listening. Pause and think as long as you need. Tap Done when finished.':lang==='hi-IN'?'हिन्दी में बोलो। Tap Done when finished.':'Say it in English. Tap Done when finished.'):$('draft').value.trim()?'Check your words, then Send.':'Your turn. No hurry.');if(!on)armNudge()},
+ ear.start(lang==='name'?'en-IN':lang,{text:(t,a)=>{$('draft').value=[keep,t].filter(Boolean).join(' ');alts=[...oldAlts,...a].slice(0,12)},
+  state:on=>{$('mic').textContent=on?'Done':'Speak';$('mic').classList.toggle('live',on);status(on?(lang==='fr-FR'?'Listening. Pause and think as long as you need. Tap Done when finished.':lang==='name'?'Say only the name, then tap Done.':lang==='hi-IN'?'हिन्दी में बोलो। Tap Done when finished.':'Say it in English. Tap Done when finished.'):$('draft').value.trim()?(lang==='name'?'Name added. Tap Speak to go on in French, or Send.':'Check your words, then Send. Tap the text to fix it.'):'Your turn. No hurry.');if(!on)armNudge()},
   error:m=>{status(m);armNudge()}})}
-$('mic').onclick=()=>listenChat('fr-FR');
+$('mic').onclick=()=>{if(ear.on)ear.stop();else listenChat('fr-FR')};
+$('name').onclick=()=>listenChat('name');
 $('lang').onclick=()=>listenChat('hi-IN');$('langEn').onclick=()=>listenChat('en-IN');
 $('draft').oninput=()=>{alts=[]};
 $('draft').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('send').click()}};
 $('send').onclick=()=>{const wasLang=micLang;ear.stop();clearTimeout(quiet);const text=$('draft').value.trim();if(busy)return;if(!text){status('Say or type something first, or tap Hint.');armNudge();return}
- const a=alts;const hindi=/[\u0900-\u097f]/.test(text);const foreign=hindi||wasLang!=='fr-FR';clearDraft();micLang='fr-FR';bubble('me',text);
+ const a=alts;const hindi=/[\u0900-\u097f]/.test(text);const foreign=hindi||wasLang==='hi-IN'||wasLang==='en-IN';clearDraft();micLang='fr-FR';const mine=bubble('me',text);if(ai)offerFix(mine,text);
  if(ai){askClaude(text,a,foreign);return}
  if(foreign){const f=M.lookup(text,hindi);if(f.length){feedback('In French you could say:',f[0][0],f[0][2],f[0][3]);if(f[1])feedback('Or:',f[1][0],f[1][2],f[1][3]);status('Now try it in French.')}else{showHint();status('That is not in your class notes, so here is a hint instead.')}armNudge();return}
  guided(text,a)};
+/* Take back the last message when the phone misheard it, so Claude forgets the wrong version */
+function offerFix(node,text){document.querySelectorAll('.fixit').forEach(x=>x.remove());const before=messages,oldHints=hints;const b=el('button','link fixit','Heard wrong? Fix it');
+ b.onclick=()=>{session++;busy=false;$('send').disabled=false;ear.stop();window.speechSynthesis?.cancel();clearTimeout(quiet);messages=before;while(node.nextSibling)node.nextSibling.remove();b.remove();node.remove();resetHints(oldHints);$('draft').value=text;alts=[];micLang='fr-FR';status('Correct the words, or clear them and speak again. Use Say a name for names.');$('draft').focus()};
+ node.after(b)}
 function guided(text,a){const t=scene.turns[turn];if(!t)return;
  if(/\b(repete[rz]?|repeter|lentement)\b/.test(M.plain(text))&&scene.id!=='directions'){speak(t.fr,true);status('Here it is again, slowly.');return}
  if(/\bcomprends pas\b/.test(M.plain(text))){feedback('No problem. It means:',null,t.en,t.hi);speak(t.fr,true);armNudge();return}
@@ -102,7 +107,9 @@ The learner has covered: ${TOPICS}. Keep your French at this level, but the conv
 
 The learner speaks through a phone's speech recogniser, so their text can be broken, misspelled, mixed with English or Hindi, or misheard as a similar-sounding French word. Work out what they most likely meant, using the other guesses when given, and reply to that meaning. Do not treat a likely recogniser error as the learner's mistake, and ignore punctuation, capitals and silent spelling. If you truly cannot tell, ask a simple either/or question.
 
-If they speak Hindi or English, they are stuck: put the French for what they wanted to say in better_fr and warmly invite them to say it.
+Names are the least reliable part. The recogniser only knows French words, so Indian names of people, films, food and places come out as unrelated words or Western names (for example, "Shahrukh Khan" was heard as "Sherlock Holmes"). The learner is Indian. When a name or an odd word does not fit, think of Indian names that sound similar and fit the topic, and check in a friendly way, such as "Tu veux dire Shahrukh Khan ?". Never correct the learner for a misheard name.${store.get('names','')?' Names the learner often says: '+store.get('names','')+'.':''}
+
+If they speak a whole message in Hindi or English, they are stuck: put the French for what they wanted to say in better_fr and warmly invite them to say it.
 
 reply_fr: one or two short sentences, ending with one easy question. Correct the learner directly. Whenever their sentence has a real mistake in grammar, word choice, gender or word order, put their whole sentence, fully corrected, in better_fr and explain the most important mistake in one short sentence in why_en and why_hi. If the message was fine, leave those three empty. The learner's gender is unknown, so accept either form. Write Hindi in simple Devanagari.
 Hints are for answering your new question: idea in English and Hindi, the first two to four words in French, and one full simple example answer.`;
@@ -133,7 +140,7 @@ async function askClaude(text,a=[],foreign=false){const id=session;busy=true;res
  try{const{content:reply,j}=await callClaude(teacher(scene),next,c.signal);if(id!==session)return;messages=[...next,{role:'assistant',content:reply}];
   if(j.better_fr)feedback(foreign?'In French you could say:':'I understood you. More natural:',j.better_fr,j.why_en,j.why_hi);
   busy=false;tutorSays(j.reply_fr,j.reply_en,j.reply_hi,[{en:j.hint_en,hi:j.hint_hi},{fr:j.hint_start_fr},{fr:j.hint_full_fr}])}
- catch(e){if(id!==session)return;busy=false;status(e.message);if(opening){const b=el('button',null,'Try again');b.onclick=()=>open(scene);$('log').replaceChildren(b)}else{$('log').lastElementChild?.remove();$('draft').value=text;alts=a;if(foreign)micLang='en-IN'}}
+ catch(e){if(id!==session)return;busy=false;status(e.message);if(opening){const b=el('button',null,'Try again');b.onclick=()=>open(scene);$('log').replaceChildren(b)}else{document.querySelector('.fixit')?.remove();$('log').lastElementChild?.remove();$('draft').value=text;alts=a;if(foreign)micLang='en-IN'}}
  finally{clearTimeout(timer);if(id===session){busy=false}$('send').disabled=false}}
 
 /* ---------- pronunciation ---------- */
@@ -173,6 +180,7 @@ $('find').oninput=e=>{const q=e.target.value.trim().toLowerCase(),n=s=>s.toLower
  $('notesBody').querySelectorAll('table').forEach(t=>t.classList.toggle('has',!!t.querySelector('.hit')))};
 
 /* ---------- settings ---------- */
+$('names').value=store.get('names','');$('names').oninput=e=>store.set('names',e.target.value.replace(/\s+/g,' ').trim().slice(0,600));
 $('rate').value=store.get('rate','0.8');const showRate=()=>$('rateOut').textContent=Math.round($('rate').value*100)+'%';showRate();
 $('rate').oninput=()=>{showRate();store.set('rate',$('rate').value)};$('rate').onchange=()=>speak('Bonjour, je parle à cette vitesse.');
 $('nudge').value=store.get('nudge','20');$('nudge').onchange=e=>store.set('nudge',e.target.value);

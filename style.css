@@ -44,3 +44,5 @@ table{border-collapse:collapse;width:100%;font-size:.95rem}th{text-align:left;fo
 .finding .toc,.finding h2,.finding h3,.finding p,.finding table:not(.has),.finding tbody tr:not(.hit),.finding .verb:not(.hit){display:none}.finding .verb p{display:block}
 @media(max-width:560px){#notes .vocab thead{display:none}#notes .vocab tr{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;border-bottom:1px solid var(--rule);padding:8px 0}#notes .vocab td{border:0;padding:0;width:auto}.finding .vocab tr:not(.hit){display:none!important}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.fixit{display:block;margin:-10px 0 0 auto;font-size:.9rem;color:var(--soft)}
+label textarea{margin-top:6px;font-weight:400}
