@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.anthropic.com; style-src 'self'; script-src 'self'; img-src 'self' data:; media-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Parle avec moi: French speaking practice</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="talk" aria-current="page">Talk</button>
+  <button data-tab="say">Pronounce</button>
+  <button data-tab="notes">Notes</button>
+  <button data-tab="settings">Settings</button>
+</nav>
+<main>
+  <section id="talk">
+    <div id="pick">
+      <h1 lang="fr">Parle avec moi</h1>
+      <p class="lede">Pick a conversation and speak. Nobody is timing you. <span lang="hi">आराम से सोचकर बोलो।</span></p>
+      <p id="modeLine" class="quiet"></p>
+      <div id="scenes"></div>
+    </div>
+    <div id="chat" hidden>
+      <header class="chathead"><button id="back" class="link">All conversations</button><span id="chatTitle"></span></header>
+      <div id="log" aria-live="polite"></div>
+      <div id="hintBox" hidden></div>
+      <div id="dock">
+        <p id="status" role="status"></p>
+        <textarea id="draft" rows="2" aria-label="Your answer" placeholder="Your words appear here. You can also type."></textarea>
+        <div class="row">
+          <button id="hint">Hint</button>
+          <button id="mic" class="mic">Speak</button>
+          <button id="send">Send</button>
+        </div>
+        <div class="row small">
+          <button id="lang" class="link">Stuck? Say it in Hindi</button>
+          <button id="langEn" class="link">or English</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="say" hidden>
+    <h1>Pronounce</h1>
+    <label>Words from class <select id="deck"></select></label>
+    <article id="card">
+      <p id="cCount" class="quiet"></p>
+      <p id="cFr" lang="fr"></p>
+      <p id="cSay" lang="hi"></p>
+      <p id="cEn"></p><p id="cHi" lang="hi"></p>
+      <div class="row"><button id="cPlay">Listen</button><button id="cSlow">Slowly</button></div>
+    </article>
+    <div class="row"><button id="cMic" class="mic">Say it</button></div>
+    <div id="cResult" role="status"></div>
+    <div class="row"><button id="cRec">Record my voice</button><button id="cBack" hidden>Hear myself</button></div>
+    <div class="row"><button id="cPrev">Previous</button><button id="cNext">Next</button></div>
+  </section>
+  <section id="notes" hidden><h1>Class notes</h1><p class="lede">14 to 23 December. Tap any French word to hear it.</p><input id="find" type="search" placeholder="Search French, English or हिन्दी" aria-label="Search notes"><div id="notesBody"></div></section>
+  <section id="settings" hidden>
+    <h1>Settings</h1>
+    <h2>Voice</h2>
+    <label>Tutor speaking speed <output id="rateOut"></output><input id="rate" type="range" min="0.5" max="1.1" step="0.05"></label>
+    <label>Offer a hint after I've been quiet for
+      <select id="nudge"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="40">40 seconds</option><option value="0">Never, I'll ask</option></select></label>
+    <label class="check"><input id="showTr" type="checkbox"> Show English and Hindi under the tutor's words</label>
+    <h2>Live conversation with Claude</h2>
+    <p>Without a key, conversations follow the class dialogues. That is free. With your own Claude API key, Claude listens to what you mean, answers freely and corrects you.</p>
+    <label>Claude API key <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."></label>
+    <label>Model <select id="model"><option value="claude-opus-5-6">Opus 5.6: best teacher</option><option value="claude-haiku-5-5">Haiku 5.5: cheapest</option></select></label>
+    <div class="row"><button id="saveKey">Save key on this device</button><button id="dropKey">Remove key</button></div>
+    <p id="keyMsg" role="status"></p>
+    <p class="quiet">Create a key at platform.claude.com. API use is billed to that account, so set a monthly spend limit there. The key stays in this browser and is sent only to Anthropic. Do not save it on a shared phone.</p>
+    <h2>Use the Claude app instead</h2>
+    <p>Already use the Claude app? Copy this teacher prompt, paste it in a new chat and switch on voice.</p>
+    <button id="copyPrompt">Copy teacher prompt</button> <span id="copyMsg" role="status"></span>
+    <h2>Microphone</h2>
+    <p>Use Chrome on Android or Safari on iPhone, and allow the microphone. The browser may send your speech to Google or Apple to turn it into text.</p>
+  </section>
+</main>
+<script src="notes-data.js"></script><script src="scenarios.js"></script><script src="match.js"></script><script src="app.js"></script>
+</body>
+</html>
