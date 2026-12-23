@@ -36,16 +36,20 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ear.stop();w
  document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==b.dataset.tab);if(b.dataset.tab==='notes')loadNotes();if(b.dataset.tab==='talk')paintPick();scrollTo(0,0)});
 
 /* On claude.ai the page can ask Claude through the viewer's own plan; elsewhere it needs an API key. */
-let brain=null;const live=()=>!!brain||!!store.get('key','');
-if(window.claude?.use)window.claude.use('sample').then(s=>{if(!s)return;brain=s;$('keyPart').hidden=true;if(!$('pick').hidden)paintPick()}).catch(()=>{});
+const PLAN='https://claude.ai/artifact/EyotuYgrqMgGfrQDz8thHm',onClaude=!!window.claude?.use;
+let brain=null,linking=onClaude;const live=()=>!!brain||!!store.get('key','');
+const linked=onClaude?window.claude.use('sample').catch(()=>null).then(s=>{linking=false;if(s){brain=s;$('keyPart').hidden=true}if(!$('pick').hidden)paintPick();else if(s&&scene&&!ai)offerClaude()}):Promise.resolve();
+/* Claude connected after a scripted conversation had already begun */
+function offerClaude(){const b=el('button',null,'Claude is ready. Switch to Claude');b.onclick=()=>open(scene);$('log').append(b);toBottom()}
 
 /* ---------- conversation ---------- */
 let scene=null,turn=0,ai=false,messages=[],hints=[],hintLevel=0,alts=[],micLang='fr-FR',busy=false,quiet=0,session=0,misses=0;
-function paintPick(){const on=live();$('modeLine').textContent=on?(brain?'Live with Claude on your own plan. Say anything; Claude answers and corrects you.':'Live with Claude: answer any way you like.'):'Guided mode, free: the tutor follows your class dialogues. Add a Claude key in Settings to talk freely.';
+function paintPick(){const on=live();$('modeLine').textContent=linking&&!on?'Connecting to Claude…':on?(brain?'Live with Claude on your own plan. Say anything; Claude answers and corrects you.':'Live with Claude: answer any way you like.'):'Scripted practice: this follows your class dialogues and is not Claude. It cannot really judge your French.';if(!on&&!linking&&!onClaude){const a=el('a',null,' Talk to real Claude on your plan');a.href=PLAN;$('modeLine').append(a)}
  $('scenes').replaceChildren(...SCENARIOS.map(s=>{const b=el('button','scene');b.append(el('b',null,s.title),el('span',null,s.hi,'hi'));
-  if(s.aiOnly&&!on){b.append(el('small',null,'Needs a Claude key'));b.onclick=()=>document.querySelector('[data-tab=settings]').click()}else b.onclick=()=>open(s);return b}))}
-function open(s){scene=s;turn=0;messages=[];ai=live();session++;busy=false;misses=0;$('pick').hidden=true;$('chat').hidden=false;$('chatTitle').textContent=s.title;$('log').replaceChildren();clearDraft();resetHints([]);
- if(ai)askClaude('[The learner has just arrived. Greet them in character and ask one very easy opening question.]');else tutorTurn()}
+  if(s.aiOnly&&!on&&!linking){b.append(el('small',null,onClaude?'Claude is not connected. Reload the page':'Only with Claude. See Settings'));b.onclick=()=>document.querySelector('[data-tab=settings]').click()}else b.onclick=()=>open(s);return b}))}
+async function open(s){if(linking&&!live()){const id=++session;scene=s;ai=false;$('modeLine').textContent='Connecting to Claude… your conversation will open in a moment.';await Promise.race([linked,new Promise(r=>setTimeout(r,15000))]);if(id!==session||(s.aiOnly&&!live())){if(id===session)$('modeLine').textContent='Claude did not connect. Reload the page and try again.';return}}
+ scene=s;turn=0;messages=[];ai=live();session++;busy=false;misses=0;$('pick').hidden=true;$('chat').hidden=false;$('chatTitle').textContent=s.title;$('log').replaceChildren();clearDraft();resetHints([]);
+ if(ai)askClaude('[The learner has just arrived. Greet them in character and ask one very easy opening question.]');else{$('log').append(el('p','quiet','Scripted practice, not Claude. It only knows a few answers, so it can miss a good one.'));tutorTurn()}}
 $('back').onclick=()=>{session++;ear.stop();window.speechSynthesis?.cancel();clearTimeout(quiet);$('chat').hidden=true;$('pick').hidden=false;paintPick()};
 function clearDraft(){$('draft').value='';alts=[]}
 function resetHints(h){hints=h;hintLevel=0;$('hintBox').hidden=true;$('hintBox').replaceChildren();$('hint').classList.remove('glow');$('hint').textContent='Hint'}
@@ -96,8 +100,10 @@ function guided(text,a){const t=scene.turns[turn];if(!t)return;
   else if(M.words(text).length<3&&M.words(t.full).length>3)feedback('I understood you. A fuller answer:',t.full,null,null,true);
   else feedback('Très bien ! I understood you.',null,null,null,true);
   turn++;const id=session;busy=true;setTimeout(()=>{if(id!==session)return;busy=false;tutorTurn()},fx.length?2600:1300)}
- else{misses++;if(misses>=3){feedback('Good effort. You could say:',t.full,'Listen, say it once, then move on.','सुनो, एक बार बोलो, फिर आगे बढ़ो।');const b=el('button',null,'Move on');b.onclick=()=>{b.remove();turn++;tutorTurn()};$('log').append(b);toBottom()}
-  else{feedback('I didn’t quite catch the idea. Try once more.',null,'The question was: '+t.en,'सवाल था: '+t.hi);showHint()}armNudge()}}
+ else{misses++;const id=session,at=turn,go=()=>{if(id!==session||turn!==at)return;busy=false;turn++;tutorTurn()};
+  if(misses>1){feedback('Good effort. Let’s keep going. One way to say it:',t.full,null,null,true);busy=true;setTimeout(go,2600);return}
+  feedback('Your answer may be fine, but this script does not know it. One way to say it:',t.full,'Try again, or just go on.','फिर से कोशिश करो, या आगे बढ़ो।');
+  const b=el('button',null,'Go on');b.onclick=()=>{if(busy)return;b.remove();clearTimeout(quiet);go()};$('log').append(b);toBottom();armNudge()}}
 
 /* ---------- Claude ---------- */
 const TOPICS='greetings, introductions, être/avoir, numbers, countries and prepositions (en/au/aux/à), nationalities, jobs, feminine forms, seasons, weather, clothes, restaurant, -er/-ir/-re verbs, prendre/manger/boire/aller/venir/pouvoir/vouloir/devoir/lire/écrire/dire/faire/découvrir/devenir, possessives, quel, city places, transport, train tickets, directions, futur proche, passé récent, family, ce/cet/cette/ces, the house, telling time, reflexive verbs and daily routine, invitations, body and doctor, negation, colours, emotions, oui/non/si, question forms, tonic pronouns, faire + activities';

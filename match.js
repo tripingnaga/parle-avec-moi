@@ -9,13 +9,13 @@ function num(n){if(n<20)return U[n];
 const plain=s=>s.toLowerCase().replace(/œ/g,'oe').replace(/(\d+)\s*h\b\s*(\d+)?/g,(_,a,b)=>a+' heures '+(b||'')).replace(/\d+/g,d=>num(+d))
  .normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’'\-]/g,' ').replace(/[^a-z\s]/g,' ').replace(/\s+/g,' ').trim();
 const words=s=>plain(s).split(' ').filter(Boolean);
-function phon(w){w=plain(w).replace(/ /g,'');
+function phon(raw){let w=plain(raw).replace(/ /g,'');
  if(w.length<3)return w.replace(/^est$/,'e');
  w=w.replace(/ille/g,'iy').replace(/eaux?|aux?/g,'o').replace(/ph/g,'f').replace(/ch/g,'S').replace(/qu/g,'k').replace(/gn/g,'N').replace(/h/g,'')
  .replace(/oi/g,'W').replace(/ou/g,'V').replace(/(er|ez|et|est|ai[st]?|aient)$/,'E').replace(/ai|ei/g,'E')
  .replace(/c(?=[eiy])/g,'s').replace(/c/g,'k').replace(/y/g,'i').replace(/(.)\1+/g,'$1')
- .replace(/(en|an|em|am)(?=[^aeiouVWn]|$)/g,'A').replace(/(in|ain|im|un)(?=[^aeiouVW]|$)/g,'I').replace(/on(?=[^aeiouVW]|$)/g,'O')
- .replace(/[estxdpz]+$/,'');return w||plain(arguments[0])}
+ .replace(/(en|an|em|am)(?=[^aeiouVWn]|$)/g,'A').replace(/(in|ain|im|un)(?=[^aeiouVW]|$)/g,'I').replace(/on(?=[^aeiouVW]|$)/g,'O');
+ return w.replace(/[estxdpz]+$/,'')||w}
 function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=q}return p[b.length]}
 const LITTLE=new Set(['je','le','de','ce','se','me','te','ne','que','les','des','ces','ses','mes','tes']);
 const exact=(a,b)=>plain(a)===plain(b)||phon(a)===phon(b);
