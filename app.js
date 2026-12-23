@@ -33,7 +33,7 @@ const ear={on:false,rec:null,
 /* ---------- tabs ---------- */
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ear.stop();window.speechSynthesis?.cancel();clearTimeout(quiet);
  document.querySelectorAll('.tabs button').forEach(x=>x===b?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
- document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==b.dataset.tab);if(b.dataset.tab==='notes')loadNotes();if(b.dataset.tab==='talk')paintPick();scrollTo(0,0)});
+ document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==b.dataset.tab);if(b.dataset.tab==='notes')loadNotes();if(b.dataset.tab==='talk')paintPick();if(b.dataset.tab==='read')window.paintRead?.();scrollTo(0,0)});
 
 /* On claude.ai the page can ask Claude through the viewer's own plan; elsewhere it needs an API key. */
 const PLAN='https://claude.ai/artifact/EyotuYgrqMgGfrQDz8thHm',onClaude=!!window.claude?.use;
@@ -129,8 +129,14 @@ async function askPlan(system,msgs,signal){
  if(!j||typeof j.reply_fr!=='string'||!j.reply_fr)throw Error('The reply was unreadable. Tap Send to try again.');
  for(const k of SCHEMA.required)j[k]=typeof j[k]==='string'?j[k]:'';
  return{content:JSON.stringify(j),j}}
-async function callClaude(system,msgs,signal){if(brain)return askPlan(system,msgs,signal);const model=store.get('model','claude-opus-5-6');
- const body={model,max_tokens:8000,system,messages:msgs,cache_control:{type:'ephemeral'},output_config:{effort:'low',format:{type:'json_schema',schema:SCHEMA}}};
+async function callClaude(system,msgs,signal){return brain?askPlan(system,msgs,signal):postClaude(system,msgs,SCHEMA,signal)}
+/* one question, one JSON answer, through the plan or the key */
+async function askJSON(prompt,schema,outer){const c=new AbortController(),stop=()=>c.abort(),timer=setTimeout(stop,60000);outer?.addEventListener('abort',stop);
+ try{if(!brain)return(await postClaude('Answer with the JSON that is asked for.',[{role:'user',content:prompt}],schema,c.signal)).j;
+  try{return await brain.json(prompt,{cache:false,signal:c.signal,modelTier:'default'})}catch(e){throw Error(e?.code==='not_granted'?'Claude was not allowed on this page. Reload it and choose Allow.':e?.code==='rate_limited'?'You have reached your plan’s usage limit for now.':'Claude could not answer.')}}
+ catch(e){throw Error(e.message.replace(/ ?(Tap Send to try again|Check your internet, then tap Send again|Wait a minute, then tap Send)\.?/,' Try again.'))}finally{clearTimeout(timer)}}
+async function postClaude(system,msgs,schema,signal){const model=store.get('model','claude-opus-5-6');
+ const body={model,max_tokens:8000,system,messages:msgs,cache_control:{type:'ephemeral'},output_config:{effort:'low',format:{type:'json_schema',schema}}};
  const headers={'content-type':'application/json','x-api-key':store.get('key',''),'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'};
  if(model.includes('opus')){headers['anthropic-beta']='server-side-fallback-2026-07-01';body.fallbacks='default'}
  let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers,body:JSON.stringify(body),signal})}catch(e){throw Error(e.name==='AbortError'?'That took too long. Tap Send to try again.':'No connection. Check your internet, then tap Send again.')}
@@ -170,12 +176,14 @@ function grade(c){const box=$('cResult');if(!heard){box.textContent='I didn’t 
  box.replaceChildren(el('p','big',msg),line,el('p','quiet','The phone heard: '+heard));
  if(best.pct<90){const missed=best.words.filter((_,i)=>!best.ok[i]);const raw=target.split(/[\s'’-]+/).filter(w=>missed.includes(M.plain(w))).join(' ')||target;const tip=TIPS.find(t=>t[0].test(raw));if(tip)box.append(el('p','tip',tip[1]));if(!weak.some(w=>w[0]===c[0]))weak.push(c)}
  else if(deck>=0)weak=weak.filter(w=>w[0]!==c[0]);store.set('weak',JSON.stringify(weak));const o=$('deck').options[0];o.textContent=`Words to try again (${weak.length})`;o.disabled=!weak.length}
-let recorder=null,clip=null;
-$('cRec').onclick=async()=>{if(recorder){recorder.stop();return}ear.stop();if(!navigator.mediaDevices||!window.MediaRecorder){$('cResult').textContent='Recording is not available in this browser.';return}
- try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const bits=[];recorder=new MediaRecorder(st);recorder.ondataavailable=e=>bits.push(e.data);
- recorder.onstop=()=>{st.getTracks().forEach(t=>t.stop());if(clip)URL.revokeObjectURL(clip);clip=URL.createObjectURL(new Blob(bits,{type:recorder.mimeType}));recorder=null;$('cRec').textContent='Record my voice';$('cBack').hidden=false;$('cResult').textContent='Compare: tap Listen, then Hear myself.'};recorder.start();$('cRec').textContent='Stop recording';$('cResult').textContent='Recording. This stays on your phone.'}
- catch{recorder=null;$('cResult').textContent='The microphone is blocked. Allow it for this site, then try again.'}};
-$('cBack').onclick=()=>{window.speechSynthesis?.cancel();new Audio(clip).play()};
+let recorder=null;
+function recorderFor(recId,backId,note){let clip=null;
+ $(recId).onclick=async()=>{if(recorder){recorder.stop();return}ear.stop();window.speechSynthesis?.cancel();if(!navigator.mediaDevices||!window.MediaRecorder){note('Recording is not available in this browser.');return}
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const bits=[];recorder=new MediaRecorder(st);const type=recorder.mimeType;recorder.ondataavailable=e=>bits.push(e.data);
+  recorder.onstop=()=>{st.getTracks().forEach(t=>t.stop());if(clip)URL.revokeObjectURL(clip);clip=URL.createObjectURL(new Blob(bits,{type}));recorder=null;$(recId).textContent='Record my voice';$(backId).hidden=false;note('Compare: tap Listen, then Hear myself.')};recorder.start();$(recId).textContent='Stop recording';note('Recording. This stays on your phone.')}
+  catch{recorder=null;note('The microphone is blocked. Allow it for this site, then try again.')}};
+ $(backId).onclick=()=>{window.speechSynthesis?.cancel();new Audio(clip).play().catch(()=>note('Your recording could not be played.'))}}
+recorderFor('cRec','cBack',t=>$('cResult').textContent=t);
 
 /* ---------- notes ---------- */
 let loaded=false;

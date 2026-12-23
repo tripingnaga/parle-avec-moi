@@ -46,3 +46,12 @@ table{border-collapse:collapse;width:100%;font-size:.95rem}th{text-align:left;fo
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 .fixit{display:block;margin:-10px 0 0 auto;font-size:.9rem;color:var(--soft)}
 label textarea{margin-top:6px;font-weight:400}
+
+#rList{border-top:1px solid var(--rule);margin-top:18px}
+#rBody{font-size:1.15rem;line-height:1.75;margin:14px 0 18px}.sent{cursor:pointer;border-radius:4px;padding:2px 0}.sent.now{background:var(--wash);box-shadow:0 0 0 4px var(--wash)}
+#rNow{font-size:clamp(1.4rem,6vw,1.8rem);line-height:1.25;font-weight:700;margin:.1em 0 .3em;overflow-wrap:anywhere}
+.wrow{border-bottom:1px solid var(--rule);padding:8px 0}.wrow p{margin:.1em 0}.wrow b{font-size:1.15rem}.sayhi{color:var(--blue);font-weight:600}.wrow .live{color:var(--red)}
+.rdock{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--rule);padding:8px 0 calc(8px + env(safe-area-inset-bottom));margin-top:16px}#rStatus{min-height:1.5em;font-size:.95rem;color:var(--soft);margin:0}
+#rArt{margin-bottom:-90px}#rOut{scroll-margin:70px 0 170px}
+@media(max-width:430px){.tabs button{padding:10px 7px;font-size:16px}}
+#read{scroll-margin-top:80px}

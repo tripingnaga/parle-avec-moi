@@ -13,6 +13,7 @@
 <body>
 <nav class="tabs" aria-label="Sections">
   <button data-tab="talk" aria-current="page">Talk</button>
+  <button data-tab="read">Read</button>
   <button data-tab="say">Pronounce</button>
   <button data-tab="notes">Notes</button>
   <button data-tab="settings">Settings</button>
@@ -42,6 +43,33 @@
           <button id="lang" class="link">Stuck? Say it in Hindi</button>
           <button id="langEn" class="link">or English</button>
         </div>
+      </div>
+    </div>
+  </section>
+  <section id="read" hidden>
+    <div id="rPick">
+      <h1>Read aloud</h1>
+      <p class="lede">Pick an article and read it one sentence at a time. You'll see which words were not understood. <span lang="hi">ज़ोर से पढ़ो, ग़लत शब्द दिखेंगे।</span></p>
+      <p id="rMode" class="quiet"></p>
+      <div id="rList"></div>
+      <div id="rAsk" hidden><h2>A new article from Claude</h2><label>About what? <input id="rTopic" maxlength="120" placeholder="cricket, Mumbai, space…"></label><button id="rNew">Write it for me</button></div>
+      <h2>Your own article</h2>
+      <label>Paste any French text <textarea id="rText" rows="4" lang="fr"></textarea></label>
+      <button id="rOwn">Read this text</button>
+      <p id="rPickMsg" role="status"></p>
+    </div>
+    <div id="rArt" hidden>
+      <header class="chathead"><button id="rBackList" class="link">All articles</button><button id="rAll" class="link">Hear it all</button></header>
+      <h1 id="rTitle" lang="fr"></h1><p id="rHi" lang="hi" class="quiet"></p>
+      <p id="rBody"></p>
+      <p id="rCount" class="quiet"></p>
+      <p id="rNow" lang="fr"></p>
+      <div id="rMean" class="tr"></div>
+      <div id="rOut" aria-live="polite"></div>
+      <div class="rdock">
+        <p id="rStatus" role="status"></p>
+        <div class="row"><button id="rPlay">Listen</button><button id="rMic" class="mic">Read aloud</button><button id="rNext">Next</button></div>
+        <div class="row small"><button id="rSlow" class="link">Slowly</button><button id="rRec" class="link">Record my voice</button><button id="rRecBack" class="link" hidden>Hear myself</button></div>
       </div>
     </div>
   </section>
@@ -88,6 +116,6 @@
     <p>Use Chrome on Android or Safari on iPhone, and allow the microphone. The browser may send your speech to Google or Apple to turn it into text.</p>
   </section>
 </main>
-<script src="notes-data.js"></script><script src="scenarios.js"></script><script src="match.js"></script><script src="app.js"></script>
+<script src="notes-data.js"></script><script src="scenarios.js"></script><script src="match.js"></script><script src="articles.js"></script><script src="app.js"></script><script src="read.js"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@ function num(n){if(n<20)return U[n];
  if(n<100){let b=n<70?Math.floor(n/10)*10:n<80?60:80,r=n-b;return T[b]+(r?(((r===1||r===11)&&b!==80)?' et ':' ')+U[r]:'')}
  if(n<1000){let h=Math.floor(n/100),r=n%100;return (h>1?U[h]+' ':'')+'cent'+(r?' '+num(r):'')}
  if(n<10000){let m=Math.floor(n/1000),r=n%1000;return (m>1?U[m]+' ':'')+'mille'+(r?' '+num(r):'')}return String(n)}
-const plain=s=>s.toLowerCase().replace(/œ/g,'oe').replace(/(\d+)\s*h\b\s*(\d+)?/g,(_,a,b)=>a+' heures '+(b||'')).replace(/\d+/g,d=>num(+d))
+const plain=s=>s.toLowerCase().replace(/œ/g,'oe').replace(/(\d+)\s*h(?![a-zà-ÿ])\s*(\d+)?/g,(_,a,b)=>a+' heures '+(b||'')).replace(/\d+/g,d=>num(+d))
  .normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’'\-]/g,' ').replace(/[^a-z\s]/g,' ').replace(/\s+/g,' ').trim();
 const words=s=>plain(s).split(' ').filter(Boolean);
 function phon(raw){let w=plain(raw).replace(/ /g,'');
@@ -29,8 +29,9 @@ function understood(texts,need){const ws=texts.flatMap(words);
 /* word by word alignment of target against what was heard */
 function score(target,heard){const t=words(target),h=words(heard),n=t.length,m=h.length,d=Array.from({length:n+1},()=>Array(m+1).fill(0));
  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)d[i][j]=exact(t[i],h[j])?1+d[i+1][j+1]:Math.max(d[i+1][j],d[i][j+1]);
- const ok=[];for(let i=0,j=0;i<n;){if(j<m&&exact(t[i],h[j])&&d[i][j]===1+d[i+1][j+1]){ok[i]=true;i++;j++}else if(j<m&&d[i][j+1]>=d[i+1][j])j++;else{ok[i]=false;i++}}
- return{words:t,ok,pct:n?Math.round(100*ok.filter(Boolean).length/n):0}}
+ const ok=[],got=[];let gt=[],gh=[];const pair=()=>{gt.forEach((x,k)=>got[x]=k===gt.length-1?gh.slice(k).join(' '):gh[k]||'');gt=[];gh=[]};
+ for(let i=0,j=0;i<n||j<m;){if(i<n&&j<m&&exact(t[i],h[j])&&d[i][j]===1+d[i+1][j+1]){pair();ok[i]=true;i++;j++}else if(j<m&&(i>=n||d[i][j+1]>=d[i+1][j]))gh.push(h[j++]);else{ok[i]=false;gt.push(i);i++}}pair();
+ return{words:t,ok,got,pct:n?Math.round(100*ok.filter(Boolean).length/n):0}}
 const FIX=[[/\bje appelle\b|^(j appelle)\b/,"Je m'appelle …","Your name needs m': je m'appelle.","नाम बताने के लिए m' ज़रूरी है: je m'appelle."],
 [/\bje suis (?:\w+ ){1,4}ans\b/,"J'ai … ans","Age uses avoir: j'ai … ans.","उम्र के लिए avoir: j'ai … ans."],
 [/\bje suis (?:un|une) (?:etudiant|professeur|ingenieur|medecin|avocat|journaliste)/,"Je suis étudiant(e)","No un / une before a job.","पेशे से पहले un / une नहीं लगता।"],
